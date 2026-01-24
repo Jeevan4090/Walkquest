@@ -6,70 +6,231 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text("WalkQuest"),
-        centerTitle: true,
+      backgroundColor: const Color(0xFFF6F3EF),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              _dailyGoalCard(),
+              const SizedBox(height: 20),
+              _statsAndAvatar(),
+              const SizedBox(height: 24),
+              _infoCard(),
+            ],
+          ),
+        ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
+    );
+  }
 
-            Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  children: [
-                    Text(
-                      "Today's Steps",
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      "0",
-                      style: TextStyle(fontSize: 48, fontWeight: FontWeight.bold),
-                    ),
-                  ],
+  // -------------------- DAILY GOAL CARD --------------------
+  Widget _dailyGoalCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFDF7F2),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              Text(
+                "DAILY GOAL",
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey,
                 ),
               ),
+              SizedBox(height: 6),
+              Text(
+                "87%",
+                style: TextStyle(
+                  fontSize: 48,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const Icon(Icons.menu, size: 28),
+        ],
+      ),
+    );
+  }
+
+  // -------------------- STATS + AVATAR --------------------
+  Widget _statsAndAvatar() {
+    return Expanded(
+      child: Row(
+        children: [
+          _statsColumn(),
+          const SizedBox(width: 16),
+          _avatarSection(),
+        ],
+      ),
+    );
+  }
+
+  Widget _statsColumn() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: const [
+        _StatItem(
+          icon: Icons.local_fire_department,
+          value: "1,840",
+          label: "calories",
+          color: Colors.orange,
+        ),
+        SizedBox(height: 20),
+        _StatItem(
+          icon: Icons.directions_walk,
+          value: "3,248",
+          label: "steps",
+          color: Colors.deepPurple,
+        ),
+        SizedBox(height: 20),
+        _StatItem(
+          icon: Icons.nights_stay,
+          value: "6.5",
+          label: "hours",
+          color: Colors.blue,
+        ),
+      ],
+    );
+  }
+
+  Widget _avatarSection() {
+    return Expanded(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Placeholder avatar
+          Container(
+            height: 180,
+            width: 120,
+            decoration: BoxDecoration(
+              color: Colors.blue.shade100,
+              borderRadius: BorderRadius.circular(24),
             ),
-
-            SizedBox(height: 20),
-
-            Text("XP Progress"),
-            SizedBox(height: 6),
-            LinearProgressIndicator(
-              value: 0.2,
-              minHeight: 10,
+            child: const Icon(
+              Icons.person,
+              size: 120,
+              color: Colors.blueGrey,
             ),
-            SizedBox(height: 10),
-            Text("200 / 1000 XP"),
+          ),
+          const SizedBox(height: 16),
 
-            SizedBox(height: 30),
+          // Progress rings (static)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _ring(Colors.orange),
+              _ring(Colors.deepPurple),
+              _ring(Colors.blue),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/missions');
-              },
-              child: Text("View Missions"),
+  Widget _ring(Color color) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      height: 18,
+      width: 18,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 3),
+      ),
+    );
+  }
+
+  // -------------------- INFO CARD --------------------
+  Widget _infoCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 48,
+            width: 48,
+            decoration: BoxDecoration(
+              color: Colors.deepPurple.shade100,
+              borderRadius: BorderRadius.circular(12),
             ),
+            child: const Icon(Icons.favorite, color: Colors.deepPurple),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "A simple way to stay healthy",
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  "Dr Melissa",
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.lightbulb_outline, color: Colors.red),
+        ],
+      ),
+    );
+  }
+}
 
-            SizedBox(height: 10),
+// -------------------- STAT ITEM WIDGET --------------------
+class _StatItem extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
 
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pushNamed(context, "/map");
-              },
-              child: Text("Open Map"),
+  const _StatItem({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, color: color),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.grey),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
