@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:walkquest1/controllers/auth_controller.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -230,6 +231,10 @@ class _StatItem extends StatelessWidget {
             ),
           ],
         ),
+        // ElevatedButton(
+        //   onPressed: () => AuthController().logout(),
+        //   child: const Text("Logout"),
+        // ),
       ],
     );
   }

@@ -1,6 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart';
-import 'home_screen.dart';
+import 'package:walkquest1/controllers/auth_controller.dart';
+import 'package:walkquest1/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,7 +13,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _auth = AuthService();
+  final AuthService _authService = AuthService();
+  final AuthController _authController = AuthController();
 
   bool loading = false;
 
@@ -49,6 +51,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? const CircularProgressIndicator()
                   : const Text("Login"),
             ),
+            ElevatedButton(
+              onPressed: loading ? null : register,
+              child: const Text("Register"),
+            ),
           ],
         ),
       ),
@@ -57,22 +63,39 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> login() async {
     setState(() => loading = true);
+
     try {
-      final user = await _auth.login(
-        _email.text,
-        _password.text,
+      await _authController.login(
+        _email.text.trim(),
+        _password.text.trim(),
       );
-      if (user != null && mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
-      }
+      // DO NOTHING ELSE
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
+
+    if (!mounted) return;
+    setState(() => loading = false);
+  }
+
+
+  Future<void> register() async {
+    setState(() => loading = true);
+
+    try {
+      final email = _email.text.trim();
+      final password = _password.text.trim();
+
+      User? user = await _authController.register(email, password);
+
+    } catch (e) {
+      if(!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString() ?? "Registration failed")));
+    }
+
+    if(!mounted) return;
     setState(() => loading = false);
   }
 }
