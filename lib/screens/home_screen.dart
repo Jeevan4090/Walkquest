@@ -54,7 +54,7 @@ class HomeScreen extends StatelessWidget {
 
             ElevatedButton(
               onPressed: () {
-                Navigator.pushNamed(context, "/missions");
+                Navigator.pushNamed(context, '/missions');
               },
               child: Text("View Missions"),
             ),
