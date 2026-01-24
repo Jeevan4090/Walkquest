@@ -1,46 +1,115 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/mission.dart';
 
 class MissionController {
-  static int totalXP = 0;
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  static int steps = 0;
-  static int visitedAreas = 0;
-  static int capturedAreas = 0;
+  Stream<List<Mission>> getUserMissions() {
+    final uid = _auth.currentUser!.uid;
 
-  static Set<int> visitedSet = {};
+    // Listen to missions collection
+    return _db
+        .collection("missions")
+        .where("active", isEqualTo: true)
+        .snapshots()
+        .asyncMap((missionSnapshot) async {
+      List<Mission> missions = [];
 
-  static List<Mission> missions = [
-    Mission(
-      id: 1,
-      title: "Walk 500 Steps",
-      description: "Walk around campus and reach 500 steps.",
-      xp: 100,
-    ),
-    Mission(
-      id: 2,
-      title: "Capture Area 3",
-      description: "Enter Library / CSE area to capture it.",
-      xp: 150,
-    ),
-    Mission(
-      id: 3,
-      title: "Visit 3 Different Areas",
-      description: "Go to 3 unique campus locations.",
-      xp: 200,
-    ),
-    Mission(
-      id: 4,
-      title: "Capture 5 Territories",
-      description: "Capture 5 or more map areas.",
-      xp: 300,
-    ),
-  ];
+      for (var doc in missionSnapshot.docs) {
+        final missionData = doc.data();
 
-  static void completeMissionById(int id) {
-    Mission mission = missions.firstWhere((m) => m.id == id);
-    if (!mission.isCompleted) {
-      mission.isCompleted = true;
-      totalXP += mission.xp;
+        // Get user progress
+        final userMissionDoc = await _db
+            .collection("users")
+            .doc(uid)
+            .collection("missions")
+            .doc(doc.id)
+            .get();
+
+        int progress = 0;
+        bool completed = false;
+
+        if (userMissionDoc.exists) {
+          final data = userMissionDoc.data()!;
+          progress = data["progress"] ?? 0;
+          completed = data["completed"] ?? false;
+        } else {
+          // Create user mission entry if missing
+          await _db
+              .collection("users")
+              .doc(uid)
+              .collection("missions")
+              .doc(doc.id)
+              .set({
+            "progress": 0,
+            "completed": false,
+          });
+        }
+
+        final mission = Mission(
+          id: doc.id,
+          type: missionData["type"],
+          target: missionData["target"],
+          rewardXP: missionData["rewardXP"],
+          expiresAt:
+          (missionData["expiresAt"] as Timestamp).toDate(),
+          progress: progress,
+          completed: completed,
+        );
+
+        // Auto-complete mission
+        if (!completed && progress >= mission.target) {
+          await completeMission(uid, mission);
+        }
+
+        missions.add(mission);
+      }
+
+      return missions;
+    });
+  }
+
+  Future<void> updateMissionProgress(
+      String type, int increment) async {
+    final uid = _auth.currentUser!.uid;
+
+    final missionsSnapshot = await _db
+        .collection("missions")
+        .where("active", isEqualTo: true)
+        .where("type", isEqualTo: type)
+        .get();
+
+    for (var missionDoc in missionsSnapshot.docs) {
+      final userMissionRef = _db
+          .collection("users")
+          .doc(uid)
+          .collection("missions")
+          .doc(missionDoc.id);
+
+      await userMissionRef.update({
+        "progress": FieldValue.increment(increment),
+      });
     }
+  }
+
+  Future<void> completeMission(String uid, Mission mission) async {
+    // Mark completed
+    await _db
+        .collection("users")
+        .doc(uid)
+        .collection("missions")
+        .doc(mission.id)
+        .update({
+      "completed": true,
+    });
+
+    // Give XP
+    await _db.collection("users").doc(uid).update({
+      "xp": FieldValue.increment(mission.rewardXP),
+    });
+
+    print("Mission ${mission.id} completed!");
   }
 }

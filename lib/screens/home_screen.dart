@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:walkquest1/controllers/auth_controller.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -7,17 +8,6 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF6F3EF),
-
-      // ---------------- APP BAR ----------------
-      appBar: AppBar(
-        title: const Text("WalkQuest"),
-        centerTitle: true,
-      ),
-
-      // ---------------- DRAWER ----------------
-      drawer: _buildDrawer(context),
-
-      // ---------------- BODY ----------------
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -35,100 +25,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ================= DRAWER =================
-  Widget _buildDrawer(BuildContext context) {
-    return Drawer(
-      child: Column(
-        children: [
-          DrawerHeader(
-            decoration: const BoxDecoration(
-              color: Colors.blueAccent,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Colors.white,
-                  child: Icon(Icons.person, size: 32),
-                ),
-                SizedBox(height: 12),
-                Text(
-                  "Welcome",
-                  style: TextStyle(color: Colors.white, fontSize: 16),
-                ),
-                Text(
-                  "WalkQuest User",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.home),
-            title: const Text("Home"),
-            onTap: () {
-              Navigator.pop(context);
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.map),
-            title: const Text("Map"),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/map');
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.flag),
-            title: const Text("Missions"),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/missions');
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.emoji_events),
-            title: const Text("Rewards"),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/rewards');
-            },
-          ),
-
-          const Spacer(),
-          const Divider(),
-
-          // -------- LOGOUT --------
-          ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text(
-              "Logout",
-              style: TextStyle(color: Colors.red),
-            ),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/',
-                (route) => false,
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ================= DAILY GOAL CARD =================
+  // -------------------- DAILY GOAL CARD --------------------
   Widget _dailyGoalCard() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -160,13 +57,13 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const Icon(Icons.more_vert, size: 28),
+          const Icon(Icons.menu, size: 28),
         ],
       ),
     );
   }
 
-  // ================= STATS + AVATAR =================
+  // -------------------- STATS + AVATAR --------------------
   Widget _statsAndAvatar() {
     return Expanded(
       child: Row(
@@ -213,6 +110,7 @@ class HomeScreen extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          // Placeholder avatar
           Container(
             height: 180,
             width: 120,
@@ -227,6 +125,8 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+
+          // Progress rings (static)
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -252,7 +152,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ================= INFO CARD =================
+  // -------------------- INFO CARD --------------------
   Widget _infoCard() {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -282,7 +182,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 4),
                 Text(
-                  "Daily health tip",
+                  "Dr Melissa",
                   style: TextStyle(color: Colors.grey),
                 ),
               ],
@@ -295,7 +195,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-// ================= STAT ITEM =================
+// -------------------- STAT ITEM WIDGET --------------------
 class _StatItem extends StatelessWidget {
   final IconData icon;
   final String value;
@@ -331,6 +231,10 @@ class _StatItem extends StatelessWidget {
             ),
           ],
         ),
+        // ElevatedButton(
+        //   onPressed: () => AuthController().logout(),
+        //   child: const Text("Logout"),
+        // ),
       ],
     );
   }
