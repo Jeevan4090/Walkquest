@@ -20,4 +20,33 @@ class UserService {
       });
     }
   }
+
+  Future<void> updateAfterCapture(String uid, String zoneId) async {
+    await FirebaseFirestore.instance.collection("users").doc(uid).update({
+      "capturedZones": FieldValue.arrayUnion([zoneId]),
+      "xp": FieldValue.increment(10),
+    });
+  }
+
+  Future<void> transferZoneOwnership({
+    required String zoneId,
+    required String newOwner,
+    String? oldOwner,
+  }) async {
+    final usersRef = _db.collection("users");
+
+    // Add zone to new owner
+    await usersRef.doc(newOwner).update({
+      "capturedZones": FieldValue.arrayUnion([zoneId]),
+      "xp": FieldValue.increment(10),
+    });
+
+    // Remove zone from old owner
+    if (oldOwner != null && oldOwner != newOwner) {
+      await usersRef.doc(oldOwner).update({
+        "capturedZones": FieldValue.arrayRemove([zoneId]),
+        "xp": FieldValue.increment(-5),
+      });
+    }
+  }
 }

@@ -24,7 +24,7 @@ class Zone {
       name: data['name'],
       lat: center['lat'],
       lng: center['lng'],
-      radius: data['radius'],
+      radius: data['radius'].toDouble(),
     );
   }
 }
