@@ -34,7 +34,7 @@ class MapScreen extends StatelessWidget {
     {
       "id": 5,
       "name": "ECE / Maths / EE / Civil",
-      "center": LatLng(17.983539, 79.532701),
+      "center": LatLng(17.983560, 79.532602),
       "radius": 110.0,
     },
     {
