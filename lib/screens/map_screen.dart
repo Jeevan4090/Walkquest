@@ -14,13 +14,72 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
 
   final Location location = Location();
+  final Distance distance = Distance();
+
+  LatLng? userLocation;
+  int? currentZoneId;
+
+  Set<int> capturedZones = {};
 
   bool permissionGranted = false;
 
   @override
+
+  void detectZoneEntry() {
+    if (userLocation == null) return;
+
+    for (var zone in zones) {
+      final LatLng center = zone["center"];
+      final double radius = zone["radius"];
+      final int id = zone["id"];
+
+      // Compute distance in meters
+      double d = distance.as(
+        LengthUnit.Meter,
+        userLocation!,
+        center,
+      );
+
+      if (d <= radius) {
+        // ✅ User is inside this zone
+
+        // Prevent repeated triggers
+        if (currentZoneId != id) {
+          currentZoneId = id;
+
+          // Capture only once
+          if (!capturedZones.contains(id)) {
+            capturedZones.add(id);
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text("Captured: ${zone["name"]}!"),
+                duration: const Duration(seconds: 2),
+              ),
+            );
+
+            print("ZONE CAPTURED: ${zone["name"]}");
+          }
+        }
+        return;
+      }
+    }
+
+    // User is not inside any zone
+    currentZoneId = null;
+  }
+
   void initState() {
     super.initState();
     requestPermission();
+    location.onLocationChanged.listen((loc) {
+      if (loc.latitude == null || loc.longitude == null) return;
+
+      userLocation = LatLng(loc.latitude!, loc.longitude!);
+
+      detectZoneEntry();
+    });
+
   }
 
   Future<void> requestPermission() async {
@@ -43,6 +102,15 @@ class _MapScreenState extends State<MapScreen> {
 
     setState(() {
       permissionGranted = true;
+    });
+
+    // Start listening to GPS updates
+    location.onLocationChanged.listen((loc) {
+      if (loc.latitude == null || loc.longitude == null) return;
+
+      userLocation = LatLng(loc.latitude!, loc.longitude!);
+
+      detectZoneEntry();
     });
   }
 
