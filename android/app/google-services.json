@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "478210337950",
+    "project_id": "walkquest-7b71b",
+    "storage_bucket": "walkquest-7b71b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:478210337950:android:84e8a747838738c9929f8f",
+        "android_client_info": {
+          "package_name": "com.example.walkquest1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzgK6cdw9U3W4vu-gzr5D3Ks1ml95cE0k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

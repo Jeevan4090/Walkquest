@@ -1,11 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_location_marker/flutter_map_location_marker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:location/location.dart';
 
-class MapScreen extends StatelessWidget {
-  MapScreen({super.key});
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key});
 
   @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+
+  final Location location = Location();
+
+  bool permissionGranted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    requestPermission();
+  }
+
+  Future<void> requestPermission() async {
+    bool serviceEnabled;
+    PermissionStatus permissionStatus;
+
+    // Check GPS enabled
+    serviceEnabled = await location.serviceEnabled();
+    if (!serviceEnabled) {
+      serviceEnabled = await location.requestService();
+      if (!serviceEnabled) return;
+    }
+
+    // Check permission
+    permissionStatus = await location.hasPermission();
+    if (permissionStatus == PermissionStatus.denied) {
+      permissionStatus = await location.requestPermission();
+      if (permissionStatus != PermissionStatus.granted) return;
+    }
+
+    setState(() {
+      permissionGranted = true;
+    });
+  }
+
+
   final List<Map<String, dynamic>> zones = [
     {
       "id": 1,
@@ -75,6 +116,7 @@ class MapScreen extends StatelessWidget {
     }
   ];
 
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Real Campus Map")),
@@ -99,6 +141,48 @@ class MapScreen extends StatelessWidget {
               );
             }).toList(),
           ),
+
+          MarkerLayer(
+            markers: zones.map((zone) {
+              return Marker(
+                point: zone["center"],
+                width: 120,
+                height: 40,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    zone["name"],
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+
+          if (permissionGranted)
+            CurrentLocationLayer(
+              style: LocationMarkerStyle(
+                marker: const DefaultLocationMarker(
+                  child: Icon(
+                    Icons.navigation,
+                    color: Colors.white,
+                  ),
+                ),
+                markerSize: const Size(40, 40),
+                markerDirection: MarkerDirection.heading,
+              ),
+            ),
+
+
         ],
       ),
     );
