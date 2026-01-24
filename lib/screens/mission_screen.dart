@@ -33,18 +33,7 @@ class _MissionScreenState extends State<MissionScreen> {
     double progress = 0;
 
     // Assign progress based on mission type
-    if (m.id == 1) {
-      progress = MissionController.steps / 500;
-    } else if (m.id == 2) {
-      progress = m.isCompleted ? 1 : 0;
-    } else if (m.id == 3) {
-      progress = MissionController.visitedAreas / 3;
-    } else if (m.id == 4) {
-      progress = MissionController.capturedAreas / 5;
-    }
-
-    if (progress > 1) progress = 1;
-
+   
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
