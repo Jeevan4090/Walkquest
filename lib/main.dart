@@ -82,7 +82,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   late final StepService stepService;
   late final XpService xpService;
   late final PlayerState player;
-  late final List<Mission> missions;
+  late final Stream<List<Mission>> missions;
 
   @override
   void initState() {
@@ -91,7 +91,7 @@ class _MainScaffoldState extends State<MainScaffold> {
     stepService = StepService();
     xpService = XpService();
     player = PlayerState();
-    missions = MissionController().getUserMissions() as List<Mission>;
+    missions = MissionController().getUserMissions();
 
     // Listen to live step updates
     stepService.stepStream.listen((deltaSteps) {
@@ -109,13 +109,15 @@ class _MainScaffoldState extends State<MainScaffold> {
       xpService.addXp(deltaSteps);
 
       // 3. Check missions
-      for (final mission in missions) {
-        if (!mission.completed &&
-            player.totalSteps >= mission.target) {
-          mission.completed = true;
-          xpService.addXp(mission.rewardXP);
+      missions.listen((missionList) {
+        for (final mission in missionList) {
+          if (!mission.completed &&
+              player.totalSteps >= mission.target) {
+            mission.completed = true;
+            xpService.addXp(mission.rewardXP);
+          }
         }
-      }
+      });
     });
   }
 
@@ -133,10 +135,20 @@ class _MainScaffoldState extends State<MainScaffold> {
         player: player,
         xpService: xpService,
       ),
-     
-      MissionScreen(
-        missions: missions,
+
+      StreamBuilder<List<Mission>>(
+        stream: missions,
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          return MissionScreen(
+            missions: snapshot.data!,
+          );
+        },
       ),
+
       const RewardsScreen(),
     ];
 
