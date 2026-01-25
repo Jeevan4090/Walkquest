@@ -18,9 +18,13 @@ class MissionService {
         .where("active", isEqualTo: true)
         .get();
 
-    if (snapshot.docs.length >= 3) return; // keep only 3 active missions
+    int activeCount = snapshot.docs.length;
 
-    while (snapshot.docs.length < 3) {
+    if (activeCount >= 3) return;
+
+    int missionsToCreate = 3 - activeCount;
+
+    for (int i = 0; i < missionsToCreate; i++) {
       await _createRandomMission();
     }
   }

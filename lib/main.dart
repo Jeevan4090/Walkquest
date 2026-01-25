@@ -87,7 +87,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   @override
   void initState() {
     super.initState();
-    // MissionService().expireOldMissionsAndGenerateNew();
+    MissionService().expireOldMissionsAndGenerateNew();
     stepService = StepService();
     xpService = XpService();
     player = PlayerState();
@@ -135,6 +135,8 @@ class _MainScaffoldState extends State<MainScaffold> {
         player: player,
         xpService: xpService,
       ),
+
+      MapScreen(),
 
       StreamBuilder<List<Mission>>(
         stream: missions,
