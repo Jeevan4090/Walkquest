@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
+import 'package:walkquest1/services/user_service.dart';
 import 'firebase_options.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 // Screens
 import 'screens/login_screen.dart';
@@ -34,6 +35,8 @@ class WalkQuestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final AuthController authController = AuthController();
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
 
@@ -73,6 +76,12 @@ class MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // MissionService().expireOldMissionsAndGenerateNew();
+  }
 
   // -------- GAMEPLAY STATE (SINGLE SOURCE OF TRUTH) --------
   late final StepService stepService;

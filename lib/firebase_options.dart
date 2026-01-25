@@ -46,6 +46,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '478210337950',
     projectId: 'walkquest-7b71b',
     authDomain: 'walkquest-7b71b.firebaseapp.com',
+    databaseURL: 'https://walkquest-7b71b-default-rtdb.firebaseio.com',
     storageBucket: 'walkquest-7b71b.firebasestorage.app',
   );
 
@@ -54,6 +55,7 @@ class DefaultFirebaseOptions {
     appId: '1:478210337950:android:84e8a747838738c9929f8f',
     messagingSenderId: '478210337950',
     projectId: 'walkquest-7b71b',
+    databaseURL: 'https://walkquest-7b71b-default-rtdb.firebaseio.com',
     storageBucket: 'walkquest-7b71b.firebasestorage.app',
   );
 
@@ -62,6 +64,7 @@ class DefaultFirebaseOptions {
     appId: '1:478210337950:ios:dda68577841c4e85929f8f',
     messagingSenderId: '478210337950',
     projectId: 'walkquest-7b71b',
+    databaseURL: 'https://walkquest-7b71b-default-rtdb.firebaseio.com',
     storageBucket: 'walkquest-7b71b.firebasestorage.app',
     iosBundleId: 'com.example.walkquest1',
   );
@@ -71,6 +74,7 @@ class DefaultFirebaseOptions {
     appId: '1:478210337950:ios:dda68577841c4e85929f8f',
     messagingSenderId: '478210337950',
     projectId: 'walkquest-7b71b',
+    databaseURL: 'https://walkquest-7b71b-default-rtdb.firebaseio.com',
     storageBucket: 'walkquest-7b71b.firebasestorage.app',
     iosBundleId: 'com.example.walkquest1',
   );
@@ -81,6 +85,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '478210337950',
     projectId: 'walkquest-7b71b',
     authDomain: 'walkquest-7b71b.firebaseapp.com',
+    databaseURL: 'https://walkquest-7b71b-default-rtdb.firebaseio.com',
     storageBucket: 'walkquest-7b71b.firebasestorage.app',
   );
+
 }

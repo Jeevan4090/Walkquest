@@ -1,39 +1,33 @@
 import 'package:flutter/material.dart';
-import '../models/mission.dart';
+import 'package:walkquest1/models/mission.dart';
 import '../controllers/mission_controller.dart';
 
-class MissionScreen extends StatefulWidget {
-  @override
-  _MissionScreenState createState() => _MissionScreenState();
-}
+class MissionScreen extends StatelessWidget {
+  const MissionScreen({super.key});
 
-class _MissionScreenState extends State<MissionScreen> {
-
-  List<Mission> missions = MissionController.missions;
-
-  // Show mission complete popup
-  void showCompletedPopup(String title, int xp) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text("Mission Completed!"),
-        content: Text("$title\nXP Earned: $xp"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text("OK"),
-          )
-        ],
-      ),
-    );
+  String missionTitle(Mission m) {
+    switch (m.type) {
+      case "walk_distance":
+        return "Walk ${m.target} meters";
+      case "capture_zones":
+        return "Capture ${m.target} zones";
+      case "visit_zone":
+        return "Visit a new zone";
+      case "stay_time":
+        return "Stay active for ${m.target} minutes";
+      default:
+        return "Mission";
+    }
   }
 
-  // Update progress UI
-  Widget missionProgress(Mission m) {
-    double progress = 0;
+  String missionDescription(Mission m) {
+    return "Complete before ${m.expiresAt.hour}:${m.expiresAt.minute}";
+  }
 
-    // Assign progress based on mission type
-   
+  Widget missionProgress(Mission m) {
+    double progress = m.progress / m.target;
+    if (progress > 1) progress = 1;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -43,60 +37,58 @@ class _MissionScreenState extends State<MissionScreen> {
           color: progress == 1 ? Colors.green : Colors.orange,
           backgroundColor: Colors.grey.shade300,
         ),
-        SizedBox(height: 6),
-        Text("${(progress * 100).toInt()}%", style: TextStyle(fontSize: 12)),
+        const SizedBox(height: 6),
+        Text("${(progress * 100).toInt()}%",
+            style: const TextStyle(fontSize: 12)),
       ],
     );
   }
 
-  // Mission card UI
   Widget missionCard(Mission m) {
     return Card(
       elevation: 5,
-      margin: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Container(
-        padding: EdgeInsets.all(18),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
             // Title
             Text(
-              m.title,
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              missionTitle(m),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
 
             // Description
             Text(
-              m.description,
+              missionDescription(m),
               style: TextStyle(fontSize: 15, color: Colors.grey[700]),
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
 
-            // Progress Bar
+            // Progress bar
             missionProgress(m),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
 
             // XP + Status
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text("XP: ${m.xp}",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(
+                  "XP: ${m.rewardXP}",
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold),
+                ),
 
-                m.isCompleted
-                    ? Icon(Icons.check_circle, color: Colors.green, size: 32)
-                    : ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            m.isCompleted = true;
-                          });
-                          showCompletedPopup(m.title, m.xp);
-                        },
-                        child: Text("Mark Complete"),
-                      ),
+                m.completed
+                    ? const Icon(Icons.check_circle,
+                    color: Colors.green, size: 32)
+                    : const Text("In Progress",
+                    style: TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w500)),
               ],
             ),
           ],
@@ -107,36 +99,32 @@ class _MissionScreenState extends State<MissionScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       appBar: AppBar(
-        title: Text("Missions"),
+        title: const Text("Missions"),
         centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Center(
-              child: Text(
-                "XP: ${MissionController.totalXP}",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-            ),
-          ),
-        ],
       ),
+      body: StreamBuilder<List<Mission>>(
+        stream: MissionController().getUserMissions(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-      body: RefreshIndicator(
-        onRefresh: () async {
-          setState(() {});
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(child: Text("No active missions"));
+          }
+
+          final missions = snapshot.data!;
+
+          return ListView.builder(
+            itemCount: missions.length,
+            itemBuilder: (context, index) {
+              return missionCard(missions[index]);
+            },
+          );
         },
-        child: ListView.builder(
-          itemCount: missions.length,
-          itemBuilder: (context, index) {
-            return missionCard(missions[index]);
-          },
-        ),
       ),
     );
   }
 }
-

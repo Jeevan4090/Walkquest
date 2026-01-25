@@ -3,6 +3,12 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_location_marker/flutter_map_location_marker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:location/location.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../models/zone.dart';
+import '../services/zone_service.dart';
+import '../services/live_zone_service.dart';
+import '../services/user_service.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -12,28 +18,91 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-
   final Location location = Location();
   final Distance distance = Distance();
 
-  LatLng? userLocation;
-  int? currentZoneId;
+  LatLng? lastLocation;
+  DateTime? lastLocationTime;
 
-  Set<int> capturedZones = {};
+  Map<String, DateTime> zoneEntryTimes = {};
+  Map<String, int> zoneLastCapturedAt = {};
+
+  static const double MAX_SPEED = 10; // meters/sec (~36 km/h)
+  static const int MIN_STAY_SECONDS = 10;
+  static const int ZONE_COOLDOWN_SECONDS = 60;
+
+  LatLng? userLocation;
+  String? currentZoneId;
+
+  List<Zone> zones = [];
+  Map<String, String> liveZoneOwners = {}; // zoneId -> ownerUid
 
   bool permissionGranted = false;
 
-  @override
+  final ZoneService zoneService = ZoneService();
+  final LiveZoneService liveZoneService = LiveZoneService();
+  final UserService userService = UserService();
 
-  void detectZoneEntry() {
-    if (userLocation == null) return;
+  @override
+  void initState() {
+    super.initState();
+    requestPermission();
+    loadZones();
+    listenToLiveZones();
+  }
+
+
+  void loadZones() {
+    zoneService.getZones().listen((zoneList) {
+      setState(() {
+        zones = zoneList;
+      });
+    });
+  }
+
+  void listenToLiveZones() {
+    liveZoneService.listenToAllZones().listen((event) {
+      if (event.snapshot.value == null) return;
+
+      final data = Map<String, dynamic>.from(event.snapshot.value as Map);
+
+      setState(() {
+        liveZoneOwners =
+            data.map((key, value) => MapEntry(key, value["owner"]));
+      });
+    });
+  }
+
+  void detectZoneEntry(LocationData loc) async {
+    if (loc.latitude == null || loc.longitude == null) return;
+
+    // Ignore mock locations (Android)
+    if (loc.isMock == true) {
+      print("Mock location detected");
+      return;
+    }
+
+    // Ignore bad GPS accuracy
+    if (loc.accuracy != null && loc.accuracy! > 50) {
+      print("Poor GPS accuracy");
+      return;
+    }
+
+    final newLocation = LatLng(loc.latitude!, loc.longitude!);
+
+    // Teleport detection
+    if (!isMovementValid(newLocation)) {
+      print("Movement too fast - spoof suspected");
+      return;
+    }
+
+    userLocation = newLocation;
 
     for (var zone in zones) {
-      final LatLng center = zone["center"];
-      final double radius = zone["radius"];
-      final int id = zone["id"];
+      final LatLng center = LatLng(zone.lat, zone.lng);
+      final double radius = zone.radius;
+      final String zoneId = zone.id;
 
-      // Compute distance in meters
       double d = distance.as(
         LengthUnit.Meter,
         userLocation!,
@@ -41,153 +110,121 @@ class _MapScreenState extends State<MapScreen> {
       );
 
       if (d <= radius) {
-        // ✅ User is inside this zone
+        // User inside zone
 
-        // Prevent repeated triggers
-        if (currentZoneId != id) {
-          currentZoneId = id;
-
-          // Capture only once
-          if (!capturedZones.contains(id)) {
-            capturedZones.add(id);
-
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text("Captured: ${zone["name"]}!"),
-                duration: const Duration(seconds: 2),
-              ),
-            );
-
-            print("ZONE CAPTURED: ${zone["name"]}");
-          }
+        // Must stay long enough
+        if (!hasStayedLongEnough(zoneId)) {
+          print("Stay longer inside zone");
+          return;
         }
+
+        // Cooldown active
+        if (!isCooldownOver(zoneId)) {
+          print("Zone cooldown active");
+          return;
+        }
+
+        final uid = FirebaseAuth.instance.currentUser!.uid;
+        final oldOwner = liveZoneOwners[zoneId];
+
+        // Prevent self recapture
+        if (oldOwner == uid) {
+          return;
+        }
+
+        // Capture zone
+        await liveZoneService.captureZoneWithSync(zoneId: zoneId, newOwner: uid);
+
+        await userService.transferZoneOwnership(
+          zoneId: zoneId,
+          newOwner: uid,
+          oldOwner: oldOwner,
+        );
+
+        zoneLastCapturedAt[zoneId] =
+            DateTime.now().millisecondsSinceEpoch;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Captured: ${zone.name}!")),
+        );
+
+        print("ZONE CAPTURED: ${zone.name}");
         return;
       }
     }
 
-    // User is not inside any zone
     currentZoneId = null;
   }
 
-  void initState() {
-    super.initState();
-    requestPermission();
-    location.onLocationChanged.listen((loc) {
-      if (loc.latitude == null || loc.longitude == null) return;
-
-      userLocation = LatLng(loc.latitude!, loc.longitude!);
-
-      detectZoneEntry();
-    });
-
-  }
-
-  Future<void> requestPermission() async {
-    bool serviceEnabled;
-    PermissionStatus permissionStatus;
-
-    // Check GPS enabled
-    serviceEnabled = await location.serviceEnabled();
-    if (!serviceEnabled) {
-      serviceEnabled = await location.requestService();
-      if (!serviceEnabled) return;
+  bool isMovementValid(LatLng newLocation) {
+    if (lastLocation == null || lastLocationTime == null) {
+      lastLocation = newLocation;
+      lastLocationTime = DateTime.now();
+      return true;
     }
 
-    // Check permission
-    permissionStatus = await location.hasPermission();
+    final now = DateTime.now();
+    final seconds = now.difference(lastLocationTime!).inSeconds;
+    if (seconds == 0) return false;
+
+    final meters = distance.as(
+      LengthUnit.Meter,
+      lastLocation!,
+      newLocation,
+    );
+
+    final speed = meters / seconds;
+
+    lastLocation = newLocation;
+    lastLocationTime = now;
+
+    return speed <= MAX_SPEED;
+  }
+
+  bool hasStayedLongEnough(String zoneId) {
+    final now = DateTime.now();
+
+    if (!zoneEntryTimes.containsKey(zoneId)) {
+      zoneEntryTimes[zoneId] = now;
+      return false;
+    }
+
+    return now.difference(zoneEntryTimes[zoneId]!).inSeconds >= MIN_STAY_SECONDS;
+  }
+
+  bool isCooldownOver(String zoneId) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    if (!zoneLastCapturedAt.containsKey(zoneId)) return true;
+
+    return (now - zoneLastCapturedAt[zoneId]!) >
+        ZONE_COOLDOWN_SECONDS * 1000;
+  }
+
+
+  Future<void> requestPermission() async {
+    bool serviceEnabled = await location.serviceEnabled();
+    if (!serviceEnabled) serviceEnabled = await location.requestService();
+    if (!serviceEnabled) return;
+
+    PermissionStatus permissionStatus = await location.hasPermission();
     if (permissionStatus == PermissionStatus.denied) {
       permissionStatus = await location.requestPermission();
       if (permissionStatus != PermissionStatus.granted) return;
     }
 
-    setState(() {
-      permissionGranted = true;
-    });
+    setState(() => permissionGranted = true);
 
-    // Start listening to GPS updates
     location.onLocationChanged.listen((loc) {
-      if (loc.latitude == null || loc.longitude == null) return;
-
-      userLocation = LatLng(loc.latitude!, loc.longitude!);
-
-      detectZoneEntry();
+      detectZoneEntry(loc);
     });
+
   }
-
-
-  final List<Map<String, dynamic>> zones = [
-    {
-      "id": 1,
-      "name": "Entry Gate / Ladies Hostel",
-      "center": LatLng(17.987207, 79.532170),
-      "radius": 175.0,
-    },
-    {
-      "id": 2,
-      "name": "Director Bungalow / Faculty Quarters",
-      "center": LatLng(17.985875, 79.528468),
-      "radius": 185.0,
-    },
-    {
-      "id": 3,
-      "name": "TS / Library / CSE Dept",
-      "center": LatLng(17.984687, 79.530775),
-      "radius": 85.0,
-    },
-    {
-      "id": 4,
-      "name": "Auditorium / SAC / LHC / ME",
-      "center": LatLng(17.983334, 79.529402),
-      "radius": 105.0,
-    },
-    {
-      "id": 5,
-      "name": "ECE / Maths / EE / Civil",
-      "center": LatLng(17.983560, 79.532602),
-      "radius": 110.0,
-    },
-    {
-      "id": 6,
-      "name": "1.8k & 1k hostel & mess",
-      "center": LatLng(17.983151, 79.535104),
-      "radius": 150.0,
-    },
-    {
-      "id": 7,
-      "name": "2nd year blocks - 1",
-      "center": LatLng(17.980115, 79.529327),
-      "radius": 110.0,
-    },
-    {
-      "id": 8,
-      "name": "2nd year blocks - 2",
-      "center": LatLng(17.979354, 79.531413),
-      "radius": 100.0,
-    },
-    {
-      "id": 9,
-      "name": "lawn tennis, dispensary",
-      "center": LatLng(17.981799, 79.530872),
-      "radius": 130.0,
-    },
-    {
-      "id": 10,
-      "name": "stadium",
-      "center": LatLng(17.981018, 79.533409),
-      "radius": 145.0,
-    },
-    {
-      "id": 11,
-      "name": "DASA Hostel & MME & BT",
-      "center": LatLng(17.985589, 79.534482),
-      "radius": 125.0,
-    }
-  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text("Real Campus Map")),
+      appBar: AppBar(title: const Text("Campus Map")),
       body: FlutterMap(
         options: MapOptions(
           initialCenter: LatLng(17.9839, 79.5304),
@@ -199,11 +236,16 @@ class _MapScreenState extends State<MapScreen> {
           ),
           CircleLayer(
             circles: zones.map((zone) {
+              final owner = liveZoneOwners[zone.id];
+              final myUid = FirebaseAuth.instance.currentUser?.uid;
+
               return CircleMarker(
-                point: zone["center"],
-                radius: zone["radius"],
+                point: LatLng(zone.lat, zone.lng),
+                radius: zone.radius,
                 useRadiusInMeter: true,
-                color: Colors.blue.withOpacity(0.3),
+                color: owner == myUid
+                    ? Colors.green.withOpacity(0.4)
+                    : Colors.blue.withOpacity(0.3),
                 borderStrokeWidth: 2,
                 borderColor: Colors.white,
               );
@@ -213,17 +255,18 @@ class _MapScreenState extends State<MapScreen> {
           MarkerLayer(
             markers: zones.map((zone) {
               return Marker(
-                point: zone["center"],
+                point: LatLng(zone.lat, zone.lng),
                 width: 120,
                 height: 40,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                   decoration: BoxDecoration(
                     color: Colors.black.withOpacity(0.6),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    zone["name"],
+                    zone.name,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 12,
@@ -240,17 +283,12 @@ class _MapScreenState extends State<MapScreen> {
             CurrentLocationLayer(
               style: LocationMarkerStyle(
                 marker: const DefaultLocationMarker(
-                  child: Icon(
-                    Icons.navigation,
-                    color: Colors.white,
-                  ),
+                  child: Icon(Icons.navigation, color: Colors.white),
                 ),
                 markerSize: const Size(40, 40),
                 markerDirection: MarkerDirection.heading,
               ),
             ),
-
-
         ],
       ),
     );

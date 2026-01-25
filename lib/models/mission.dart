@@ -1,3 +1,5 @@
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 class Mission {
   final int id;
   final String title;
@@ -7,6 +9,7 @@ class Mission {
 
   int currentSteps;
   bool isCompleted;
+
 
   Mission({
     required this.id,
@@ -20,4 +23,21 @@ class Mission {
 
   double get progress =>
       (currentSteps / requiredSteps).clamp(0.0, 1.0);
+
+
+
+  
+  factory Mission.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+
+    return Mission(
+      id: doc.id,
+      type: data['type'],
+      target: data['target'],
+      xp: data['rewardXP'],
+      expiresAt: (data['expiresAt'] as Timestamp).toDate(),
+      progress: data['progress'],
+      completed: data['completed'],
+    );
+  }
 }
