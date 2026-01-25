@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../models/player_state.dart';
+import '../services/xp_service.dart';
+import 'package:walkquest1/controllers/auth_controller.dart';
 
 class HomeScreen extends StatelessWidget {
   final PlayerState player;
@@ -39,23 +42,19 @@ class HomeScreen extends StatelessWidget {
     return Drawer(
       child: Column(
         children: [
-          DrawerHeader(
-            decoration: const BoxDecoration(
-              color: Colors.blueAccent,
-            ),
+          const DrawerHeader(
+            decoration: BoxDecoration(color: Colors.blueAccent),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 CircleAvatar(
                   radius: 28,
                   backgroundColor: Colors.white,
                   child: Icon(Icons.person, size: 32),
                 ),
                 SizedBox(height: 12),
-                Text(
-                  "Welcome",
-                  style: TextStyle(color: Colors.white, fontSize: 16),
-                ),
+                Text("Welcome",
+                    style: TextStyle(color: Colors.white, fontSize: 16)),
                 Text(
                   "WalkQuest User",
                   style: TextStyle(
@@ -68,58 +67,22 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
 
-          ListTile(
-            leading: const Icon(Icons.home),
-            title: const Text("Home"),
-            onTap: () {
-              Navigator.pop(context);
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.map),
-            title: const Text("Map"),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/map');
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.flag),
-            title: const Text("Missions"),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/missions');
-            },
-          ),
-
-          ListTile(
-            leading: const Icon(Icons.emoji_events),
-            title: const Text("Rewards"),
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.pushNamed(context, '/rewards');
-            },
-          ),
+          _drawerItem(context, Icons.home, "Home", null),
+          _drawerItem(context, Icons.map, "Map", '/map'),
+          _drawerItem(context, Icons.flag, "Missions", '/missions'),
+          _drawerItem(context, Icons.emoji_events, "Rewards", '/rewards'),
 
           const Spacer(),
           const Divider(),
 
-          // -------- LOGOUT --------
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text(
-              "Logout",
-              style: TextStyle(color: Colors.red),
-            ),
+            title:
+                const Text("Logout", style: TextStyle(color: Colors.red)),
             onTap: () {
               Navigator.pop(context);
               Navigator.pushNamedAndRemoveUntil(
-                context,
-                '/',
-                (route) => false,
-              );
+                  context, '/', (route) => false);
             },
           ),
         ],
@@ -127,8 +90,22 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Widget _drawerItem(
+      BuildContext context, IconData icon, String label, String? route) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(label),
+      onTap: () {
+        Navigator.pop(context);
+        if (route != null) {
+          Navigator.pushNamed(context, route);
+        }
+      },
+    );
+  }
+
   // ================= DAILY GOAL CARD =================
-  Widget _dailyGoalCard() {
+  Widget _dailyGoalCard(double progress) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -279,10 +256,8 @@ class HomeScreen extends StatelessWidget {
                 Text("A simple way to stay healthy",
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 SizedBox(height: 4),
-                Text(
-                  "Daily health tip",
-                  style: TextStyle(color: Colors.grey),
-                ),
+                Text("Dr Melissa",
+                    style: TextStyle(color: Colors.grey)),
               ],
             ),
           ),
@@ -316,11 +291,17 @@ class _StatItem extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value,
-                style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.bold)),
-            Text(label,
-                style: const TextStyle(color: Colors.grey)),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.grey),
+            ),
           ],
         ),
         // ElevatedButton(

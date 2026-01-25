@@ -43,6 +43,8 @@ dependencies:
   firebase_auth: ^6.1.4
   cloud_firestore: ^6.1.2
   firebase_database: ^12.1.2
+  pedometer: ^4.0.1
+  permission_handler: ^11.0.0
 
 dev_dependencies:
   flutter_test:
@@ -95,6 +97,4 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
-dependencies:
-  pedometer: ^4.0.1
-  permission_handler: ^11.0.0
+

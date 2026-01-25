@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:walkquest1/services/user_service.dart';
+import 'package:walkquest1/services/mission_service.dart';
+import 'package:walkquest1/controllers/mission_controller.dart';
+
 import 'firebase_options.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -35,7 +37,6 @@ class WalkQuestApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AuthController authController = AuthController();
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -77,12 +78,6 @@ class MainScaffold extends StatefulWidget {
 class _MainScaffoldState extends State<MainScaffold> {
   int _selectedIndex = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    // MissionService().expireOldMissionsAndGenerateNew();
-  }
-
   // -------- GAMEPLAY STATE (SINGLE SOURCE OF TRUTH) --------
   late final StepService stepService;
   late final XpService xpService;
@@ -92,11 +87,11 @@ class _MainScaffoldState extends State<MainScaffold> {
   @override
   void initState() {
     super.initState();
-
+    // MissionService().expireOldMissionsAndGenerateNew();
     stepService = StepService();
     xpService = XpService();
     player = PlayerState();
-    missions = mockMissions;
+    missions = MissionController().getUserMissions() as List<Mission>;
 
     // Listen to live step updates
     stepService.stepStream.listen((deltaSteps) {
@@ -115,10 +110,10 @@ class _MainScaffoldState extends State<MainScaffold> {
 
       // 3. Check missions
       for (final mission in missions) {
-        if (!mission.isCompleted &&
-            player.totalSteps >= mission.requiredSteps) {
-          mission.isCompleted = true;
-          xpService.addXp(mission.xp);
+        if (!mission.completed &&
+            player.totalSteps >= mission.target) {
+          mission.completed = true;
+          xpService.addXp(mission.rewardXP);
         }
       }
     });
@@ -138,9 +133,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         player: player,
         xpService: xpService,
       ),
-      MapScreen(
-        player: player,
-      ),
+     
       MissionScreen(
         missions: missions,
       ),
